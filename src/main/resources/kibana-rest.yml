@@ -249,6 +249,22 @@ kibana_settings:
   versions:
     ">= 6.5.0 < 8.0.0": "/api/settings"
 
+kibana_slos:
+  versions:
+    ">= 8.12.0":
+      url: "/api/observability/slos"
+      spaceaware: true
+      paginate: perPage
+
+kibana_slo_definitions:
+  versions:
+    ">= 8.12.0":
+      url: "/internal/observability/slos/_definitions"
+      spaceaware: true
+      paginate: perPage
+      extra-headers:
+        x-elastic-internal-origin: "kibana"
+
 kibana_spaces:
   versions:
     ">= 6.5.0": "/api/spaces/space"
