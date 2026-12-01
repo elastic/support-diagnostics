@@ -259,7 +259,7 @@ kibana_slos:
 kibana_slos_definitions:
   versions:
     ">= 8.12.0":
-      url: "/internal/observability/slos/_definitions"
+      url: "/api/observability/slos/_definitions"
       spaceaware: true
       paginate: perPage
       extra-headers:
