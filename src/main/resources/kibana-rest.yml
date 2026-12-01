@@ -296,14 +296,23 @@ kibana_streams:
 
 kibana_synthetics_monitor_filters:
   versions:
-    ">= 8.12.0": "/internal/synthetics/monitor/filters"
+    ">= 8.12.0":
+      url: "/internal/synthetics/monitor/filters"
+      spaceaware: true
+      extra-headers:
+        x-elastic-internal-origin: "kibana"
 
-# Disabled pending review
-#kibana_synthetics_monitors:
-#  versions:
-#    ">= 8.12.0":
-#      url: "/internal/synthetics/service/monitors"
-#      paginate: perPage
+kibana_synthetics_monitors:
+  versions:
+    ">= 8.12.0 < 8.14.0":
+      url: "/internal/synthetics/service/monitors"
+      paginate: perPage
+      extra-headers:
+        x-elastic-internal-origin: "kibana"
+    ">= 8.14.0":
+      url: "/api/synthetics/monitors"
+      paginate: perPage
+      spaceaware: true
 
 kibana_synthetics_private_locations:
   versions:
