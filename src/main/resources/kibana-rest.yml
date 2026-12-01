@@ -256,7 +256,7 @@ kibana_slos:
       spaceaware: true
       paginate: perPage
 
-kibana_slo_definitions:
+kibana_slos_definitions:
   versions:
     ">= 8.12.0":
       url: "/internal/observability/slos/_definitions"
