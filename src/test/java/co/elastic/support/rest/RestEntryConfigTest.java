@@ -81,6 +81,19 @@ class RestEntryConfigTest {
                 "Current versions should request creation date columns");
     }
 
+    @Test
+    void buildEntryMap_documentCount_onlyCollectedOnce() throws DiagnosticException {
+        Map<String, Object> raw = load(Constants.ES_REST);
+
+        Map<String, RestEntry> legacy = new RestEntryConfig("1.7.6").buildEntryMap(raw);
+        assertTrue(legacy.containsKey("cat_count"), "cat_count should be collected before 2.0.0");
+        assertFalse(legacy.containsKey("count"), "count is only available from 2.0.0");
+
+        Map<String, RestEntry> current = new RestEntryConfig("9.3.0").buildEntryMap(raw);
+        assertTrue(current.containsKey("count"), "count should be collected from 2.0.0");
+        assertFalse(current.containsKey("cat_count"), "cat_count duplicates count from 2.0.0");
+    }
+
     private static String urlFor(Map<String, Object> raw, String version) {
         return new RestEntryConfig(version).buildEntryMap(raw).get("cat_indices").getUrl();
     }
