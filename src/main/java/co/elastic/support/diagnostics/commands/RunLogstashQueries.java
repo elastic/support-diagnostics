@@ -20,7 +20,7 @@ import co.elastic.support.rest.RestClient;
 import co.elastic.support.rest.RestEntry;
 import co.elastic.support.rest.RestEntryConfig;
 import co.elastic.support.util.SystemUtils;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -58,9 +58,9 @@ public class RunLogstashQueries extends BaseQuery {
             context.targetNode = nodeProfile;
 
             JsonNode nodeData = JsonYamlUtils.createJsonNodeFromFileName(context.tempDir, "logstash_node.json");
-            nodeProfile.pid = nodeData.path("jvm").path("pid").asText();
+            nodeProfile.pid = nodeData.path("jvm").path("pid").asString();
 
-            nodeProfile.os = SystemUtils.parseOperatingSystemName(nodeData.path("os").path("name").asText());
+            nodeProfile.os = SystemUtils.parseOperatingSystemName(nodeData.path("os").path("name").asString());
             nodeProfile.javaPlatform = new JavaPlatform(nodeProfile.os);
             if (StringUtils.isEmpty(nodeProfile.pid) || nodeProfile.pid.equals("1")) {
                 context.dockerPresent = true;

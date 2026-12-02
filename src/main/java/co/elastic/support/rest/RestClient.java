@@ -48,6 +48,7 @@ import javax.net.ssl.SSLContext;
 import java.io.Closeable;
 import java.io.FileInputStream;
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.Arrays;
 import java.util.Map;
@@ -74,65 +75,45 @@ public class RestClient implements Closeable {
     }
 
     public RestResult execQuery(String url) {
-        HttpRequestBase request = new HttpGet(url);
+        return execQuery(url, Map.of());
+    }
 
-        if (currentRestEntry != null && currentRestEntry.getExtraHeaders() != null) {
-            for (Map.Entry<String, String> header : currentRestEntry.getExtraHeaders().entrySet()) {
-                request.addHeader(header.getKey(), header.getValue());
-            }
-        }
-        logger.debug("Executing query: {} with currentRestEntry headers: {}", url, currentRestEntry != null ? currentRestEntry.getExtraHeaders() : "null");
-
-        return new RestResult(execGet(url, currentRestEntry), url);
+    public RestResult execQuery(String url, Map<String, String> requestHeaders) {
+        return new RestResult(execGet(url, requestHeaders), url);
     }
 
     public RestResult execQuery(String url, String fileName) {
-        HttpRequestBase request = new HttpGet(url);
-
-        if (currentRestEntry != null && currentRestEntry.getExtraHeaders() != null) {
-            for (Map.Entry<String, String> header : currentRestEntry.getExtraHeaders().entrySet()) {
-                request.addHeader(header.getKey(), header.getValue());
-            }
-        }
-        logger.debug("Executing query: {} with fileName: {} and currentRestEntry headers: {}", url, fileName, currentRestEntry != null ? currentRestEntry.getExtraHeaders() : "null");
-        return new RestResult(execGet(url, currentRestEntry), fileName, url);
+        return execQuery(url, fileName, Map.of());
     }
 
-    public HttpResponse execGet(String query, RestEntry restEntry) {
-        setCurrentRestEntry(restEntry);
+    public RestResult execQuery(String url, String fileName, Map<String, String> requestHeaders) {
+        return new RestResult(execGet(url, requestHeaders), fileName, url);
+    }
+
+    public HttpResponse execGet(String query) {
+        return execGet(query, Map.of());
+    }
+
+    public HttpResponse execGet(String query, Map<String, String> requestHeaders) {
         HttpGet httpGet = new HttpGet(query);
         logger.debug(query);
-        HttpResponse response = execRequest(httpGet);
-        setCurrentRestEntry(null);
-        return response;
-    }
-
-    public void setRestEntries(Map<String, RestEntry> restEntries) {
-        this.restEntries = restEntries;
-    }
-
-    public void setCurrentRestEntry(RestEntry restEntry) {
-        this.currentRestEntry = restEntry;
-        logger.debug("Setting currentRestEntry with headers: {}", restEntry != null ? restEntry.getExtraHeaders() : "null");
+        return execRequest(httpGet, requestHeaders);
     }
 
     private HttpResponse execRequest(HttpRequestBase httpRequest) {
+        return execRequest(httpRequest, Map.of());
+    }
+
+    private HttpResponse execRequest(HttpRequestBase httpRequest, Map<String, String> requestHeaders) {
         if (extraHeaders != null) {
             for (Map.Entry<String, String> entry : extraHeaders.entrySet()) {
                 httpRequest.addHeader(entry.getKey(), entry.getValue());
             }
         }
-
-        // Then, add (or overwrite) with the per-call extra headers if RestEntry is provided
-        if (currentRestEntry != null && currentRestEntry.getExtraHeaders() != null) {
-            logger.debug("Adding extra headers from currentRestEntry: {}", currentRestEntry.getExtraHeaders());
-            for (Map.Entry<String, String> entry : currentRestEntry.getExtraHeaders().entrySet()) {
-                httpRequest.setHeader(entry.getKey(), entry.getValue());
-            }
+        // per-request headers take precedence over client-level headers
+        for (Map.Entry<String, String> entry : requestHeaders.entrySet()) {
+            httpRequest.setHeader(entry.getKey(), entry.getValue());
         }
-
-        logger.debug("Executing request with headers: " + Arrays.toString(httpRequest.getAllHeaders()) + " url " + httpRequest);
-
         try {
             return client.execute(httpHost, httpRequest, httpContext);
         } catch (HttpHostConnectException e) {
@@ -220,8 +201,8 @@ public class RestClient implements Closeable {
 
             // Create AuthCache instance
             AuthCache authCache = new BasicAuthCache();
-            // Generate BASIC scheme object and add it to the local auth cache
-            BasicScheme basicAuth = new BasicScheme();
+            // No-arg BasicScheme encodes as US-ASCII and replaces ü/ß. Elasticsearch expects UTF-8.
+            BasicScheme basicAuth = new BasicScheme(StandardCharsets.UTF_8);
 
             clientBuilder.setDefaultRequestConfig(RequestConfig.custom()
                     .setCookieSpec(CookieSpecs.STANDARD)

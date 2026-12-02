@@ -12,8 +12,8 @@ import co.elastic.support.Constants;
 import co.elastic.support.diagnostics.chain.Command;
 import co.elastic.support.diagnostics.chain.DiagnosticContext;
 import co.elastic.support.rest.RestClient;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -77,7 +77,7 @@ public class CheckDiagnosticVersion implements Command {
                     context.diagsConfig.diagLatestRelease), context.diagsConfig.diagLatestRelease);
             JsonNode rootNode = JsonYamlUtils.createJsonNodeFromString(restResult.toString());
             // newer tags are prefixed with `v`, so remove it
-            String ver = rootNode.path("tag_name").asText().replaceAll("^v", "");
+            String ver = rootNode.path("tag_name").asString().replaceAll("^v", "");
 
             Semver diagVer = new Semver(context.diagVersion);
             String rule = ">= " + ver;
@@ -95,7 +95,7 @@ public class CheckDiagnosticVersion implements Command {
                     attachments = (ArrayNode)asset;
                     asset = attachments.get(0);
                 }
-                String downloadUrl = asset.path("browser_download_url").asText();
+                String downloadUrl = asset.path("browser_download_url").asString();
                 if(StringUtils.isEmpty(downloadUrl)){
                     downloadUrl = context.diagsConfig.diagLatestRelease;
                 }

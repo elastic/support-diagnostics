@@ -13,6 +13,7 @@ import org.semver4j.Semver;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class RestEntryConfig {
 
@@ -74,7 +75,7 @@ public class RestEntryConfig {
             if (semver.satisfies(urlVersion.getKey())) {
                 if (urlVersion.getValue() instanceof String) {
                     return new RestEntry(name, subdir, extension, retry, (String) urlVersion.getValue(), showErrors);
-
+                    // We allow it to be String,String or String,Map(url,paginate,spaceaware,extra-headers)
                 } else if (urlVersion.getValue() instanceof Map) {
                     Map<String, Object> info = (Map<String, Object>) urlVersion.getValue();
                     String url = (String) ObjectUtils.defaultIfNull(info.get("url"), null);
@@ -84,21 +85,15 @@ public class RestEntryConfig {
                     String pageableFieldName = (String) ObjectUtils.defaultIfNull(info.get("paginate"), null);
                     boolean spaceAware = (boolean) ObjectUtils.defaultIfNull(info.get("spaceaware"), false);
 
-                    // Construct the RestEntry object first
-                    RestEntry restEntry = new RestEntry(name, subdir, extension, retry, url, showErrors, pageableFieldName, spaceAware);
+                    Map<String, String> extraHeaders = Map.of();
 
-                    // Logic for handling extra-headers, if they exist, after RestEntry is created
-                    if (info.containsKey("extra-headers")) {
-                        Object extraHeadersObj = info.get("extra-headers");
-                        if (extraHeadersObj instanceof Map) {
-                            Map<String, String> extraHeaders = (Map<String, String>) extraHeadersObj;
-                            // Add the extra headers to the restEntry (assuming this method is present on RestEntry)
-                            restEntry.setExtraHeaders(extraHeaders);
-                        }
+                    if (info.get("extra-headers") instanceof Map<?, ?> headers) {
+                        // YAML may parse unquoted values (e.g. 1) as numbers
+                        extraHeaders = headers.entrySet().stream()
+                            .collect(Collectors.toUnmodifiableMap(e -> String.valueOf(e.getKey()), e -> String.valueOf(e.getValue())));
                     }
 
-                    // Return the constructed RestEntry with (potentially) extra headers
-                    return restEntry;
+                    return new RestEntry(name, subdir, extension, retry, url, showErrors, pageableFieldName, spaceAware, extraHeaders);
                 }
             }
         }

@@ -24,12 +24,15 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.absent;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.delete;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
@@ -194,6 +197,49 @@ class RestClientTest {
     }
 
     @Test
+    void execQuery_withRequestHeaders_sendsThemOnlyForThatRequest() {
+        wm.stubFor(get(urlEqualTo("/with")).willReturn(aResponse().withStatus(200).withBody("")));
+        wm.stubFor(get(urlEqualTo("/without")).willReturn(aResponse().withStatus(200).withBody("")));
+
+        restClient.execQuery("/with", Map.of("elastic-api-version", "1"));
+        restClient.execQuery("/without");
+
+        wm.verify(getRequestedFor(urlEqualTo("/with")).withHeader("elastic-api-version", equalTo("1")));
+        wm.verify(getRequestedFor(urlEqualTo("/without")).withHeader("elastic-api-version", absent()));
+    }
+
+    @Test
+    void execGet_requestHeaderOverridesClientHeader() {
+        wm.stubFor(get(urlEqualTo("/_cat/health")).willReturn(aResponse().withStatus(200).withBody("")));
+
+        try (
+            RestClient clientWithHeaders = RestClient.getClient(
+                "localhost",
+                wm.getPort(),
+                "http",
+                null,
+                null,
+                null,
+                0,
+                null,
+                null,
+                null,
+                null,
+                false,
+                Map.of("X-Custom-Header", "client"),
+                5000,
+                5000,
+                5000
+            )
+        ) {
+            HttpClientUtils.closeQuietly(clientWithHeaders.execGet("/_cat/health", Map.of("X-Custom-Header", "request")));
+        }
+
+        wm.verify(1, getRequestedFor(urlEqualTo("/_cat/health")).withHeader("X-Custom-Header", equalTo("request")));
+        wm.verify(0, getRequestedFor(urlEqualTo("/_cat/health")).withHeader("X-Custom-Header", equalTo("client")));
+    }
+
+    @Test
     void execGet_throwsRuntimeExceptionOnConnectionFailure() {
         try (
             RestClient badClient = RestClient.getClient(
@@ -310,6 +356,75 @@ class RestClientTest {
         }
 
         wm.verify(getRequestedFor(urlEqualTo("/_cat/health")).withHeader("Authorization", containing("Basic")));
+    }
+
+    @Test
+    void getClient_withAsciiCredentials_sendsSameBasicHeaderAsUtf8() {
+        wm.stubFor(get(urlEqualTo("/_cat/health")).willReturn(aResponse().withStatus(200).withBody("green")));
+
+        try (
+            RestClient authClient = RestClient.getClient(
+                "localhost",
+                wm.getPort(),
+                "http",
+                "elastic",
+                "changeme",
+                null,
+                0,
+                null,
+                null,
+                null,
+                null,
+                false,
+                null,
+                5000,
+                5000,
+                5000
+            )
+        ) {
+            HttpClientUtils.closeQuietly(authClient.execGet("/_cat/health"));
+        }
+
+        wm.verify(getRequestedFor(urlEqualTo("/_cat/health")).withHeader(
+            "Authorization",
+            equalTo(utf8BasicAuthorization("elastic", "changeme"))));
+    }
+
+    @Test
+    void getClient_withUnicodePassword_sendsUtf8BasicAuthorization() {
+        wm.stubFor(get(urlEqualTo("/_security/_authenticate")).willReturn(aResponse().withStatus(200).withBody("{}")));
+
+        try (
+            RestClient authClient = RestClient.getClient(
+                "localhost",
+                wm.getPort(),
+                "http",
+                "elastic",
+                "grüße",
+                null,
+                0,
+                null,
+                null,
+                null,
+                null,
+                false,
+                null,
+                5000,
+                5000,
+                5000
+            )
+        ) {
+            HttpClientUtils.closeQuietly(authClient.execGet("/_security/_authenticate"));
+        }
+
+        wm.verify(getRequestedFor(urlEqualTo("/_security/_authenticate")).withHeader(
+            "Authorization",
+            equalTo(utf8BasicAuthorization("elastic", "grüße"))));
+    }
+
+    private static String utf8BasicAuthorization(String user, String password) {
+        byte[] token = (user + ":" + password).getBytes(StandardCharsets.UTF_8);
+        return "Basic " + Base64.getEncoder().encodeToString(token);
     }
 
     @Test

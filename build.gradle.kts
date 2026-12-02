@@ -36,8 +36,8 @@ dependencies {
     implementation("commons-codec:commons-codec:1.22.1")
 
     // JSON / Data
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.22.2")
-    implementation("org.yaml:snakeyaml:2.6")
+    implementation("tools.jackson.core:jackson-databind:3.3.0")
+    implementation("org.yaml:snakeyaml:2.7")
 
     // Logging
     implementation("org.apache.logging.log4j:log4j-api:$log4jVersion")
@@ -51,13 +51,13 @@ dependencies {
     // Commons
     implementation("commons-io:commons-io:2.22.0")
     implementation("org.apache.commons:commons-compress:1.28.0")
-    implementation("org.apache.commons:commons-lang3:3.20.0")
+    implementation("org.apache.commons:commons-lang3:3.22.0")
 
     // System info
     implementation("com.github.oshi:oshi-json:3.13.6")
 
     // SSH
-    implementation("com.github.mwiede:jsch:2.28.7")
+    implementation("com.github.mwiede:jsch:2.28.8")
 
     // Versioning
     implementation("org.semver4j:semver4j:6.0.0")

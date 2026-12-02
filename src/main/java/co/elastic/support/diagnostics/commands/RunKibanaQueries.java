@@ -19,9 +19,10 @@ import co.elastic.support.util.ResourceCache;
 import co.elastic.support.util.SystemCommand;
 import co.elastic.support.util.SystemProperties;
 import co.elastic.support.util.SystemUtils;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -30,7 +31,6 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Iterator;
 
 import java.io.FileWriter;
 import java.io.IOException;
@@ -55,8 +55,8 @@ public class RunKibanaQueries extends BaseQuery {
         ProcessProfile profile = new ProcessProfile();
         context.targetNode = profile;
         JsonNode kibanaData = JsonYamlUtils.createJsonNodeFromFileName(tempDir, fileName);
-        profile.pid = kibanaData.path("process").path("pid").asText();
-        profile.os = SystemUtils.parseOperatingSystemName(kibanaData.path("os").path("platform").asText());
+        profile.pid = kibanaData.path("process").path("pid").asString();
+        profile.os = SystemUtils.parseOperatingSystemName(kibanaData.path("os").path("platform").asString());
 
         return profile;
     }
@@ -81,7 +81,7 @@ public class RunKibanaQueries extends BaseQuery {
         for (JsonNode node : arrayNode) {
             JsonNode idNode = node.path("id");
             if(!idNode.isMissingNode()) {
-                spacesIds.add(idNode.asText());
+                spacesIds.add(idNode.asString());
             }
         }
         return spacesIds;
@@ -160,8 +160,7 @@ public class RunKibanaQueries extends BaseQuery {
         String url = getPageUrl(action, 1, 1, perPageField);
 
         // get the values needed to the pagination.
-        client.setCurrentRestEntry(action);
-        RestResult res = client.execQuery(url);
+        RestResult res = client.execQuery(url, action.getExtraHeaders());
 
         int totalPages = 0;
 
@@ -191,13 +190,16 @@ public class RunKibanaQueries extends BaseQuery {
     * @return new object with the API and params that need to be executed.
     */
     private RestEntry getNewEntryPage(int perPage, int page, RestEntry action, String perPageField) {
-        RestEntry newEntry = new RestEntry(
-           String.format("%s_%s", action.getName(), page),
-           action.getSubdir(),
-           action.getExtension(),
-           false,
-           getPageUrl(action, page, perPage, perPageField),
-           false
+        return new RestEntry(
+            String.format("%s_%s", action.getName(), page),
+            action.getSubdir(),
+            action.getExtension(),
+            false,
+            getPageUrl(action, page, perPage, perPageField),
+            false,
+            null,
+            false,
+            action.getExtraHeaders()
         );
         newEntry.setExtraHeaders(action.getExtraHeaders());
         return newEntry;
@@ -278,16 +280,18 @@ public class RunKibanaQueries extends BaseQuery {
                         // Not all the webhook need to have headers, so we need to be sure the data was set by the customer.
                         JsonNode headers = actions.get(i).get("config").get("headers");
                         if (!(headers == null || headers.isNull())) {
-                            Iterator<Map.Entry<String, JsonNode>> iter = actions.get(i).get("config").get("headers").fields();
-
-                            while (iter.hasNext()) {
-                                Map.Entry<String, JsonNode> entry = iter.next();
-                                String key = entry.getKey().toLowerCase();
+                            List<String> toRemove = new ArrayList<>();
+                            for (String name : headers.propertyNames()) {
+                                String key = name.toLowerCase();
 
                                 if (!key.equals("kbn-xsrf") && !key.equals("content-type")) {
-                                    iter.remove();
-                                    headerRemoved = true;
+                                    toRemove.add(name);
                                 }
+                            }
+
+                            if (!toRemove.isEmpty()) {
+                                ((ObjectNode) headers).remove(toRemove);
+                                headerRemoved = true;
                             }
                         }
                     }
