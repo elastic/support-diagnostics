@@ -32,9 +32,17 @@ public class RunClusterQueries extends BaseQuery {
         try {
             DiagConfig diagConfig = context.diagsConfig;
             List<RestEntry> entries = new ArrayList<>();
-            entries.addAll(context.elasticRestCalls.values());
             RestClient client;
             client = context.resourceCache.getRestClient(Constants.restInputHost);
+
+            for (RestEntry entry : context.elasticRestCalls.values()) {
+                if (entry.isPageable()) {
+                    addPagedEntries(client, entries, entry);
+                } else {
+                    entries.add(entry);
+                }
+            }
+
 /*            if(ResourceCache.resourceExists(Constants.restTargetHost)){
                 client = ResourceCache.getRestClient(Constants.restTargetHost);
             }
