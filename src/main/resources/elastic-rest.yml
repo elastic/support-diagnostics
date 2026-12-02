@@ -579,13 +579,17 @@ transform:
   subdir: "commercial"
   versions:
     ">= 7.2.0 < 7.5.0": "/_data_frame/transforms"
-    ">= 7.5.0": "/_transform"
+    ">= 7.5.0":
+      url: "/_transform"
+      paginate: size
 
 transform_stats:
   subdir: "commercial"
   versions:
     ">= 7.2.0 < 7.5.0": "/_data_frame/transforms/_stats"
-    ">= 7.5.0": "/_transform/_stats"
+    ">= 7.5.0":
+      url: "/_transform/_stats"
+      paginate: size
 
 transform_basic_stats:
   subdir: "commercial"

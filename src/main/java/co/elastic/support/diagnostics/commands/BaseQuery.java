@@ -11,18 +11,24 @@ import co.elastic.support.diagnostics.chain.Command;
 import co.elastic.support.rest.RestClient;
 import co.elastic.support.rest.RestEntry;
 import co.elastic.support.rest.RestResult;
+import co.elastic.support.util.JsonYamlUtils;
 import co.elastic.support.util.SystemProperties;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
 public abstract class BaseQuery implements Command {
 
     private final Logger logger = LogManager.getLogger(BaseQuery.class);
+
+    /** Number of documents requested per page for entries flagged with `paginate`. */
+    static final int PAGE_SIZE = 500;
 
     /*
      * This class has shared functionality for both the Elasticsearch and
@@ -106,4 +112,53 @@ public abstract class BaseQuery implements Command {
 
     }
 
+    String getFromSizeUrl(RestEntry action, int from, int size, String sizeField) {
+        String url = action.getUrl();
+        String prefix = URI.create(url).getQuery() != null ? "&" : "?";
+        return url + prefix + "from=" + from + "&" + sizeField + "=" + size;
+    }
+
+    /**
+     * Adds the entry (or its pages) to the query list. Entries not flagged with `paginate` are added unchanged.
+     * Flagged entries are paged with from/size: the API is run once with size=1 to read the total
+     * ("count", or "total" as a fallback). If everything fits in one page the original entry is kept;
+     * otherwise the first page keeps the original file name and later pages are suffixed _2, _3, ...
+     */
+    void addPagedEntries(RestClient client, List<RestEntry> queries, RestEntry action) {
+        if (!action.isPageable()) {
+            queries.add(action);
+            return;
+        }
+
+        int total = 0;
+        try {
+            client.setCurrentRestEntry(action);
+            RestResult res = client.execQuery(getFromSizeUrl(action, 0, 1, action.getPageableFieldName()));
+            if (res.isValid()) {
+                JsonNode root = JsonYamlUtils.createJsonNodeFromString(res.toString());
+                total = root.path("count").asInt(root.path("total").asInt(0));
+            }
+        } catch (Exception e) {
+            logger.warn("Unable to determine page count for {}, running without pagination.", action.getName(), e);
+        } finally {
+            client.setCurrentRestEntry(null);
+        }
+
+        if (total <= PAGE_SIZE) {
+            queries.add(action);
+            return;
+        }
+
+        int pages = (int) Math.ceil((double) total / PAGE_SIZE);
+        for (int page = 1; page <= pages; page++) {
+            String name = page == 1 ? action.getName() : String.format("%s_%d", action.getName(), page);
+            RestEntry paged = new RestEntry(
+                name, action.getSubdir(), action.getExtension(), action.isRetry(),
+                getFromSizeUrl(action, (page - 1) * PAGE_SIZE, PAGE_SIZE, action.getPageableFieldName()),
+                action.isShowErrors()
+            );
+            paged.setExtraHeaders(action.getExtraHeaders());
+            queries.add(paged);
+        }
+    }
 }
