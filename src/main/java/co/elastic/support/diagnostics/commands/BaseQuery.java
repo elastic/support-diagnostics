@@ -13,7 +13,7 @@ import co.elastic.support.rest.RestEntry;
 import co.elastic.support.rest.RestResult;
 import co.elastic.support.util.JsonYamlUtils;
 import co.elastic.support.util.SystemProperties;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -84,9 +84,8 @@ public abstract class BaseQuery implements Command {
                     }
                 }
                 String fileName = subdir + SystemProperties.fileSeparator + entry.getName() + entry.getExtension();
-                restClient.setCurrentRestEntry(entry);
                 logger.debug("Execute RestClient: {} with extra headers: {}", entry.getName(), entry.getExtraHeaders());
-                RestResult restResult = restClient.execQuery(entry.getUrl(), fileName);
+                RestResult restResult = restClient.execQuery(entry.getUrl(), fileName, entry.getExtraHeaders());
                 if (restResult.isValid()) {
                     logger.info(Constants.CONSOLE, "Results written to: {}", fileName);
                 }
@@ -132,16 +131,13 @@ public abstract class BaseQuery implements Command {
 
         int total = 0;
         try {
-            client.setCurrentRestEntry(action);
-            RestResult res = client.execQuery(getFromSizeUrl(action, 0, 1, action.getPageableFieldName()));
+            RestResult res = client.execQuery(getFromSizeUrl(action, 0, 1, action.getPageableFieldName()), action.getExtraHeaders());
             if (res.isValid()) {
                 JsonNode root = JsonYamlUtils.createJsonNodeFromString(res.toString());
                 total = root.path("count").asInt(root.path("total").asInt(0));
             }
         } catch (Exception e) {
             logger.warn("Unable to determine page count for {}, running without pagination.", action.getName(), e);
-        } finally {
-            client.setCurrentRestEntry(null);
         }
 
         if (total <= PAGE_SIZE) {
@@ -155,9 +151,8 @@ public abstract class BaseQuery implements Command {
             RestEntry paged = new RestEntry(
                 name, action.getSubdir(), action.getExtension(), action.isRetry(),
                 getFromSizeUrl(action, (page - 1) * PAGE_SIZE, PAGE_SIZE, action.getPageableFieldName()),
-                action.isShowErrors()
+                action.isShowErrors(), null, action.isSpaceAware(), action.getExtraHeaders()
             );
-            paged.setExtraHeaders(action.getExtraHeaders());
             queries.add(paged);
         }
     }

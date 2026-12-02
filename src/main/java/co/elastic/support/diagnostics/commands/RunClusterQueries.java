@@ -43,9 +43,6 @@ public class RunClusterQueries extends BaseQuery {
                 }
             }
 
-            // Set headers for each RestEntry
-            entries.forEach(client::setCurrentRestEntry);
-
 /*            if(ResourceCache.resourceExists(Constants.restTargetHost)){
                 client = ResourceCache.getRestClient(Constants.restTargetHost);
             }
