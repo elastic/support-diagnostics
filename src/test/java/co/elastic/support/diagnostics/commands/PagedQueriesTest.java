@@ -173,8 +173,8 @@ class PagedQueriesTest {
     @Test
     void extraHeadersCopiedToPages() {
         wireMockServer.stubFor(any(urlPathEqualTo("/_transform")).willReturn(aResponse().withBody("{\"count\":1000}")));
-        RestEntry entry = pageable("/_transform");
-        entry.setExtraHeaders(Map.of("X-Test", "yes"));
+        RestEntry entry = new RestEntry("transform", "commercial", ".json", false, "/_transform", true, "size", false,
+            Map.of("X-Test", "yes"));
         List<RestEntry> out = new ArrayList<>();
         try (RestClient client = clientForMock()) {
             runners[0].addPagedEntries(client, out, entry);

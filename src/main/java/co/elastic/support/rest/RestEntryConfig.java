@@ -78,12 +78,15 @@ public class RestEntryConfig {
                     // We allow it to be String,String or String,Map(url,paginate,spaceaware,extra-headers)
                 } else if (urlVersion.getValue() instanceof Map) {
                     Map<String, Object> info = (Map<String, Object>) urlVersion.getValue();
-                    String url = (String) ObjectUtils.defaultIfNull(info.get("url"), null);
+
+                    String url = (String) ObjectUtils.getIfNull(info.get("url"), null);
+
                     if (url == null) {
                         throw new RuntimeException("Undefined URL for REST entry (route)");
                     }
-                    String pageableFieldName = (String) ObjectUtils.defaultIfNull(info.get("paginate"), null);
-                    boolean spaceAware = (boolean) ObjectUtils.defaultIfNull(info.get("spaceaware"), false);
+
+                    String pageableFieldName = (String) ObjectUtils.getIfNull(info.get("paginate"), null);
+                    boolean spaceAware = (boolean) ObjectUtils.getIfNull(info.get("spaceaware"), false);
 
                     Map<String, String> extraHeaders = Map.of();
 

@@ -119,13 +119,13 @@ public class RunKibanaQueries extends BaseQuery {
                     }
 
                     if (restEntry.isPageable()) {
-                        getAllPages(client, queries, context.perPage, restEntry, current.getPageableFieldName(), context);
+                        getAllPages(client, queries, context.perPage, restEntry, current.getPageableFieldName());
                     } else {
                         queries.add(restEntry);
                     }
                 }
             } else if (current.isPageable()) {
-                getAllPages(client, queries, context.perPage, entry.getValue(), current.getPageableFieldName(), context);
+                getAllPages(client, queries, context.perPage, entry.getValue(), current.getPageableFieldName());
             } else {
                 queries.add(entry.getValue());
             }
@@ -155,7 +155,7 @@ public class RunKibanaQueries extends BaseQuery {
      * @param action Kibana API name we are running
      * @param perPageField 
      */
-    public void getAllPages(RestClient client, List<RestEntry> queries, int perPage, RestEntry action, String perPageField, DiagnosticContext context) throws DiagnosticException {
+    public void getAllPages(RestClient client, List<RestEntry> queries, int perPage, RestEntry action, String perPageField) throws DiagnosticException {
         // get the values needed to the pagination (only need the total)
         String url = getPageUrl(action, 1, 1, perPageField);
 
@@ -177,7 +177,6 @@ public class RunKibanaQueries extends BaseQuery {
                 queries.add(getNewEntryPage(perPage, currentPage, action, perPageField));
             }
         }
-        client.setCurrentRestEntry(null);
     }
 
    /**
@@ -201,8 +200,6 @@ public class RunKibanaQueries extends BaseQuery {
             false,
             action.getExtraHeaders()
         );
-        newEntry.setExtraHeaders(action.getExtraHeaders());
-        return newEntry;
     }
 
 

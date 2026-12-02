@@ -50,7 +50,6 @@ import java.io.FileInputStream;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
-import java.util.Arrays;
 import java.util.Map;
 
 public class RestClient implements Closeable {
@@ -62,9 +61,6 @@ public class RestClient implements Closeable {
     private final HttpHost httpHost;
     private final HttpClientContext httpContext;
     private final Map<String, String> extraHeaders;
-
-    private Map<String, RestEntry> restEntries;
-    private RestEntry currentRestEntry;
 
     public RestClient(CloseableHttpClient client, HttpHost httpHost, HttpClientContext context,
             Map<String, String> extraHeaders) {
@@ -125,44 +121,25 @@ public class RestClient implements Closeable {
         }
     }
 
-    public HttpResponse execPost(String uri, String payload, RestEntry restEntry) {
+    public HttpResponse execPost(String uri, String payload) {
         try {
-            setCurrentRestEntry(restEntry);
             HttpPost httpPost = new HttpPost(uri);
             StringEntity entity = new StringEntity(payload);
             httpPost.setEntity(entity);
             httpPost.setHeader("Accept", "application/json");
             httpPost.setHeader("Content-type", "application/json");
             logger.debug(uri + SystemProperties.fileSeparator + payload);
-            HttpResponse response = execRequest(httpPost);
-            setCurrentRestEntry(null);
-            return response;
+            return execRequest(httpPost);
         } catch (UnsupportedEncodingException e) {
             logger.error(Constants.CONSOLE, "Error with JSON body", e);
             throw new RuntimeException("Could not complete POST request", e);
         }
     }
 
-    public HttpResponse execDelete(String uri, RestEntry restEntry) {
-        setCurrentRestEntry(restEntry);
-        HttpDelete httpDelete = new HttpDelete(uri);
-        logger.debug(uri);
-        HttpResponse response = execRequest(httpDelete);
-        setCurrentRestEntry(null);
-        return response;
-    }
-
-    // Add these methods to maintain backwards compatibility
-    public HttpResponse execGet(String query) {
-        return execGet(query, null);
-    }
-
-    public HttpResponse execPost(String uri, String payload) {
-        return execPost(uri, payload, null);
-    }
-
     public HttpResponse execDelete(String uri) {
-        return execDelete(uri, null);
+        logger.debug(uri);
+
+        return execRequest(new HttpDelete(uri));
     }
 
     public void close() {
