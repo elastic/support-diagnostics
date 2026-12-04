@@ -2,37 +2,71 @@ name: Gradle Publish
 
 on:
   release:
-    types: [created]
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish, for example v9.6.0'
+        required: true
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
 
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
+
     - name: Set up JDK 25
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
       with:
         java-version: '25'
         distribution: 'zulu'
 
-    - name: Build with Gradle
-      run: ./gradlew publish
-      
-    - name: Add output files to the Github release
+    - name: Check that gradle.properties matches the release tag
       shell: bash
       run: |
-        gh release upload $TAG build/distributions/diagnostics-${TAG:1}-dist.zip build/distributions/diagnostics-${TAG:1}-dist.zip.sha256
-      env:
-        GITHUB_TOKEN: ${{ github.TOKEN }}
-        TAG: ${{ github.event.release.tag_name }}
+        version=$(sed -n 's/^version=//p' gradle.properties)
+        if [ "v${version}" != "${TAG}" ]; then
+          echo "::error::gradle.properties has version=${version}, but the release tag is ${TAG}"
+          exit 1
+        fi
 
-#     - name: Publish to GitHub Packages Apache Maven
-#       run: mvn deploy -s $GITHUB_WORKSPACE/settings.xml
-#       env:
-#         GITHUB_TOKEN: ${{ github.token }}
+    - name: Build with Gradle
+      run: ./gradlew build
+
+    - name: Add output files to the GitHub release
+      shell: bash
+      run: |
+        gh release upload "${TAG}" \
+          "build/distributions/diagnostics-${TAG#v}-dist.zip" \
+          "build/distributions/diagnostics-${TAG#v}-dist.zip.sha256" \
+          --clobber
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+
+    - name: Publish to Maven Central
+      shell: bash
+      run: |
+        if [ -z "${ORG_GRADLE_PROJECT_mavenCentralUsername}" ] || [ -z "${ORG_GRADLE_PROJECT_mavenCentralPassword}" ] || [ -z "${ORG_GRADLE_PROJECT_signingInMemoryKey}" ]; then
+          echo "::error::MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD and MAVEN_CENTRAL_SIGNING_KEY secrets are required; see CONTRIBUTING.md"
+          exit 1
+        fi
+        ./gradlew publishAndReleaseToMavenCentral
+      env:
+        ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+        ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
+        ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_PASSWORD }}

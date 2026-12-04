@@ -2,8 +2,8 @@ import java.security.MessageDigest
 
 plugins {
     java
-    `maven-publish`
     signing
+    id("com.vanniktech.maven.publish") version "0.37.0"
     id("com.github.jk1.dependency-license-report")
 }
 
@@ -13,8 +13,6 @@ version = property("version") as String
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
-    withSourcesJar()
-    withJavadocJar()
 }
 
 repositories {
@@ -233,73 +231,53 @@ tasks.withType<JavaCompile> {
 }
 
 // ---------------------------------------------------------------------------
-// Publishing to Maven Central (OSSRH)
+// Publishing to Maven Central (Central Portal)
 // ---------------------------------------------------------------------------
-publishing {
-    publications {
-        create<MavenPublication>("mavenJava") {
-            from(components["java"])
+// Credentials come from the Gradle properties mavenCentralUsername / mavenCentralPassword
+// (a Central Portal user token) and signingInMemoryKey / signingInMemoryKeyPassword, or the
+// matching ORG_GRADLE_PROJECT_* environment variables. See CONTRIBUTING.md.
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
 
-            pom {
-                name.set("Support Diagnostics Utilities")
-                description.set("Elastic Support Diagnostics Utilities")
-                url.set("http://github.com/elastic/support-diagnostics")
-                inceptionYear.set("2014")
+    pom {
+        name.set("Support Diagnostics Utilities")
+        description.set("Elastic Support Diagnostics Utilities")
+        url.set("http://github.com/elastic/support-diagnostics")
+        inceptionYear.set("2014")
 
-                licenses {
-                    license {
-                        name.set("Elastic License")
-                        url.set("https://www.elastic.co/licensing/elastic-license")
-                        distribution.set("repo")
-                    }
-                }
-
-                developers {
-                    developer {
-                        organization.set("Elastic")
-                        organizationUrl.set("https://www.elastic.co")
-                    }
-                }
-
-                scm {
-                    connection.set("scm:git:git://github.com/elastic/support-diagnostics.git")
-                    developerConnection.set("scm:git:ssh://github.com:elastic/support-diagnostics.git")
-                    url.set("http://github.com/elastic/support-diagnostics/tree/main")
-                }
+        licenses {
+            license {
+                name.set("Elastic License")
+                url.set("https://www.elastic.co/licensing/elastic-license")
+                distribution.set("repo")
             }
         }
-    }
 
-    repositories {
-        maven {
-            name = "ossrhSnapshots"
-            url = uri("https://oss.sonatype.org/content/repositories/snapshots")
-            credentials {
-                username = findProperty("ossrhUsername") as String?
-                    ?: System.getenv("OSSRH_USERNAME")
-                password = findProperty("ossrhPassword") as String?
-                    ?: System.getenv("OSSRH_PASSWORD")
+        developers {
+            developer {
+                organization.set("Elastic")
+                organizationUrl.set("https://www.elastic.co")
             }
         }
-        maven {
-            name = "ossrhStaging"
-            url = uri("https://oss.sonatype.org/service/local/staging/deploy/maven2/")
-            credentials {
-                username = findProperty("ossrhUsername") as String?
-                    ?: System.getenv("OSSRH_USERNAME")
-                password = findProperty("ossrhPassword") as String?
-                    ?: System.getenv("OSSRH_PASSWORD")
-            }
+
+        scm {
+            connection.set("scm:git:git://github.com/elastic/support-diagnostics.git")
+            developerConnection.set("scm:git:ssh://github.com:elastic/support-diagnostics.git")
+            url.set("http://github.com/elastic/support-diagnostics/tree/main")
         }
     }
 }
 
 signing {
-    // Use GPG command-line tool when a key is configured
-    if ((findProperty("signing.gnupg.keyName") ?: System.getenv("GPG_KEY_ID")) != null) {
+    if (providers.gradleProperty("signing.gnupg.keyName").isPresent) {
         useGpgCmd()
     }
 
-    sign(publishing.publications["mavenJava"])
-    isRequired = gradle.taskGraph.hasTask("publish")
+    // Only uploads of release versions to Maven Central must be signed, so that
+    // publishToMavenLocal keeps working without a GPG key.
+    setRequired({
+        !version.toString().endsWith("-SNAPSHOT") &&
+            gradle.taskGraph.allTasks.any { it is PublishToMavenRepository && it.repository.name == "mavenCentral" }
+    })
 }
