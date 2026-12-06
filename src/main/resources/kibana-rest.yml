@@ -173,11 +173,13 @@ kibana_fleet_settings:
 # until 8.9.x this was /api/reporting/diagnose/browser and from 8.16.0 it migrated from POST to GET
 kibana_reporting_diagnose_browser:
   versions:
-    ">= 8.16.0":
+    ">= 8.16.0 < 9.0.0":
+      url: "/internal/reporting/diagnose/browser"
+      spaceaware: true
+    ">= 9.0.0":
       url: "/internal/reporting/diagnose/browser"
       spaceaware: true
       extra-headers:
-        elastic-api-version: "2023-10-31"
         x-elastic-internal-origin: "1"
 
 kibana_roles:
