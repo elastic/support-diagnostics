@@ -9,7 +9,7 @@ package-mode = false
 [tool.poetry.dependencies]
 python = "^3.12"
 elasticsearch = "^9.0.0"
-loguru = "^0.7.2"
+loguru = "^0.8.0"
 tqdm = "^4.66.5"
 urllib3 = "2.8.0"
 idna = "3.20"
