@@ -148,7 +148,7 @@ kibana_fleet_agents_current_upgrades:
     ">= 8.5.0 < 8.11.0":
       url: "/api/fleet/agents/action_status"
       spaceaware: true
-    ">= 8.11.0":
+    ">= 8.11.0 < 8.14.0":
       url: "/api/fleet/agents/action_status"
       spaceaware: true
       extra-headers:
