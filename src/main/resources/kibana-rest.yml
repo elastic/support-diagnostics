@@ -96,12 +96,11 @@ kibana_detection_engine_rules_prepackaged_status:
     ">= 8.11.0":
       url: "/api/detection_engine/rules/prepackaged/_status"
       extra-headers:
-        elastic-api-version: "1"
-        x-elastic-internal-origin: "1"
+        elastic-api-version: "2023-10-31"
 
 kibana_detection_engine_rules_prebuilt_status:
   versions:
-    ">= 8.8.0 < 8.11.0": "/internal/detection_engine/prebuilt_rules/status"
+    ">= 8.9.0 < 8.11.0": "/internal/detection_engine/prebuilt_rules/status"
     ">= 8.11.0":
       url: "/internal/detection_engine/prebuilt_rules/status"
       extra-headers:
@@ -124,14 +123,14 @@ kibana_fleet_agent_policies:
 
 kibana_fleet_packages:
   versions:
-    ">= 7.8.0 < 9.0.0":
+    ">= 7.11.0 < 9.0.0":
       url: "/api/fleet/epm/packages?experimental=true"
       spaceaware: true
     ">= 9.0.0 < 9.1.0":
       url: "/api/fleet/epm/packages?prerelease=true"
       spaceaware: true
     ">= 9.1.0":
-      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true"
+      url: "/api/fleet/epm/packages?prerelease=true&withPackagePoliciesCount=true"
       spaceaware: true
 
 kibana_fleet_agent_status:
@@ -148,9 +147,13 @@ kibana_fleet_agents_current_upgrades:
     ">= 8.3.0 < 8.5.0": "/api/fleet/agents/current_upgrades"
     ">= 8.5.0 < 8.11.0":
       url: "/api/fleet/agents/action_status"
-      paginate: perPage
       spaceaware: true
     ">= 8.11.0":
+      url: "/api/fleet/agents/action_status"
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
+    ">= 8.14.0":
       url: "/api/fleet/agents/action_status"
       paginate: perPage
       spaceaware: true
@@ -234,7 +237,7 @@ kibana_security_packages:
       url: "/api/fleet/epm/packages?prerelease=true&category=security"
       spaceaware: true
     ">= 9.1.0":
-      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true&category=security"
+      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true&prerelease=true&category=security"
       spaceaware: true
 
 kibana_settings:
