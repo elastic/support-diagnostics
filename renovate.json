@@ -2,5 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>elastic/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "The CI Python version must match the interpreter pinned in scripts/share_ad_job_state/noxfile.py and pyproject.toml, so it is bumped by hand",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    }
   ]
 }
