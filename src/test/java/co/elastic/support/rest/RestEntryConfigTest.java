@@ -115,8 +115,8 @@ class RestEntryConfigTest {
         Map<String, RestEntry> entries = new RestEntryConfig("9.3.0").buildEntryMap(raw);
 
         assertEquals(
-            Map.of("elastic-api-version", "1"),
-            entries.get("kibana_detection_engine_rules_prebuilt_status").getExtraHeaders()
+            Map.of("elastic-api-version", "2023-10-31"),
+            entries.get("kibana_detection_engine_rules_prepackaged_status").getExtraHeaders()
         );
     }
 
