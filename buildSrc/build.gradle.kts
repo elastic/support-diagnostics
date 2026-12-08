@@ -8,5 +8,5 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.jk1:gradle-license-report:3.1.5")
+    implementation("com.github.jk1:gradle-license-report:3.1.6")
 }
