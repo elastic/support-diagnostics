@@ -13,6 +13,7 @@ loguru = "^0.7.2"
 tqdm = "^4.66.5"
 urllib3 = "2.8.0"
 idna = "3.20"
+certifi = "2026.10.18"
 
 [tool.poetry.group.dev.dependencies]
 coverage = {extras = ["toml"], version = "7.16.1"}
