@@ -81,6 +81,19 @@ class RestEntryConfigTest {
                 "Current versions should request creation date columns");
     }
 
+    @Test
+    void buildEntryMap_documentCount_onlyCollectedOnce() throws DiagnosticException {
+        Map<String, Object> raw = load(Constants.ES_REST);
+
+        Map<String, RestEntry> legacy = new RestEntryConfig("1.7.6").buildEntryMap(raw);
+        assertTrue(legacy.containsKey("cat_count"), "cat_count should be collected before 2.0.0");
+        assertFalse(legacy.containsKey("count"), "count is only available from 2.0.0");
+
+        Map<String, RestEntry> current = new RestEntryConfig("9.3.0").buildEntryMap(raw);
+        assertTrue(current.containsKey("count"), "count should be collected from 2.0.0");
+        assertFalse(current.containsKey("cat_count"), "cat_count duplicates count from 2.0.0");
+    }
+
     private static String urlFor(Map<String, Object> raw, String version) {
         return new RestEntryConfig(version).buildEntryMap(raw).get("cat_indices").getUrl();
     }
@@ -110,13 +123,19 @@ class RestEntryConfigTest {
     }
 
     @Test
-    void buildEntryMap_kibana_prebuiltStatusHasApiVersionHeader() throws DiagnosticException {
+    void buildEntryMap_kibana_prebuiltStatusHasVersionSpecificHeaders() throws DiagnosticException {
         Map<String, Object> raw = load(Constants.KIBANA_REST);
-        Map<String, RestEntry> entries = new RestEntryConfig("9.3.0").buildEntryMap(raw);
 
+        Map<String, RestEntry> v8 = new RestEntryConfig("8.15.0").buildEntryMap(raw);
         assertEquals(
-            Map.of("elastic-api-version", "2023-10-31"),
-            entries.get("kibana_detection_engine_rules_prepackaged_status").getExtraHeaders()
+            Map.of("elastic-api-version", "1"),
+            v8.get("kibana_detection_engine_rules_prebuilt_status").getExtraHeaders()
+        );
+
+        Map<String, RestEntry> v9 = new RestEntryConfig("9.3.0").buildEntryMap(raw);
+        assertEquals(
+            Map.of("x-elastic-internal-origin", "Kibana", "elastic-api-version", "1"),
+            v9.get("kibana_detection_engine_rules_prebuilt_status").getExtraHeaders()
         );
     }
 
