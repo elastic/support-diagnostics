@@ -29,5 +29,5 @@ jobs:
         distribution: 'zulu'
         cache: gradle
         
-    - name: Gradle test
-      run: ./gradlew test
+    - name: Gradle build
+      run: ./gradlew build publishToMavenLocal
