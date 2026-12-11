@@ -22,10 +22,10 @@
 
 kibana_actions:
   versions:
-    ">= 7.0.0 < 9.0.0":
+    ">= 7.8.0 < 7.13.0":
       url: "/api/actions"
       spaceaware: true
-    ">= 9.0.0":
+    ">= 7.13.0":
       url: "/api/actions/connectors"
       spaceaware: true
 
@@ -39,6 +39,8 @@ kibana_alerts:
       url: "/api/alerting/rules/_find"
       spaceaware: true
       paginate: per_page
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_alerts_health:
   versions:
@@ -54,7 +56,7 @@ kibana_cases_analytics:
     ">= 9.5.0":
       url: "/internal/cases/_analyticsV2/state"
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_cases_templates:
   versions:
@@ -74,28 +76,36 @@ kibana_data_views:
 # https://github.com/elastic/kibana/blob/main/x-pack/plugins/security_solution/common/detection_engine/rule_monitoring/api/detection_engine_health/README.md
 kibana_detection_engine_health_cluster:
   versions:
-    ">= 8.8.2 < 9.0.0":
+    ">= 8.8.2 < 8.11.0": "/internal/detection_engine/health/_cluster"
+    ">= 8.11.0 < 9.0.0":
       url: "/internal/detection_engine/health/_cluster"
       extra-headers:
         elastic-api-version: "1"
     ">= 9.0.0":
       url: "/internal/detection_engine/health/_cluster"
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "1"
+        x-elastic-internal-origin: "Kibana"
 
 # Calculates health of Detection Engine and returns a health snapshot.
 # Scope: all detection rules in the current/default Kibana space.
 # https://github.com/elastic/kibana/blob/main/x-pack/plugins/security_solution/common/detection_engine/rule_monitoring/api/detection_engine_health/README.md
 kibana_detection_engine_health_space:
   versions:
-    ">= 8.8.2 < 9.0.0":
+    ">= 8.8.2 < 8.11.0":
       url: "/internal/detection_engine/health/_space"
+      spaceaware: true
+    ">= 8.11.0 < 9.0.0":
+      url: "/internal/detection_engine/health/_space"
+      spaceaware: true
       extra-headers:
         elastic-api-version: "1"
     ">= 9.0.0":
       url: "/internal/detection_engine/health/_space"
+      spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "1"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_detection_engine_privileges:
   versions:
@@ -105,33 +115,59 @@ kibana_detection_engine_privileges:
 # Scope: current/default Kibana space.
 kibana_detection_engine_rules_installed:
   versions:
-    ">= 7.6.0":
+    ">= 7.6.0 < 8.11.0":
       url: "/api/detection_engine/rules/_find?sort_field=enabled&sort_order=asc"
       paginate: per_page
+      spaceaware: true
+    ">= 8.11.0":
+      url: "/api/detection_engine/rules/_find?sort_field=enabled&sort_order=asc"
+      paginate: per_page
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 # Returns status of prebuilt detection rules: how many of them are installed, can be installed, can be upgraded, etc.
 # Scope: current/default Kibana space.
+kibana_detection_engine_rules_prepackaged_status:
+  versions:
+    ">= 7.10.0 < 8.11.0":
+      url: "/api/detection_engine/rules/prepackaged/_status"
+      spaceaware: true
+    ">= 8.11.0":
+      url: "/api/detection_engine/rules/prepackaged/_status"
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
+
 kibana_detection_engine_rules_prebuilt_status:
   versions:
-    ">= 7.10.0 < 7.15.0": "/api/detection_engine/prepackaged"
-    ">= 7.15.0 < 8.9.0": "/api/detection_engine/rules/prepackaged/_status"
-    ">= 8.9.0 < 9.0.0":
+    ">= 8.9.0 < 8.11.0":
       url: "/internal/detection_engine/prebuilt_rules/status"
+      spaceaware: true
+    ">= 8.11.0 < 9.0.0":
+      url: "/internal/detection_engine/prebuilt_rules/status"
+      spaceaware: true
       extra-headers:
         elastic-api-version: "1"
     ">= 9.0.0":
       url: "/internal/detection_engine/prebuilt_rules/status"
+      spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "1"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_entity_store_status:
   versions:
-    ">= 8.19.0 < 9.0.0":
+    ">= 8.18.0 < 9.4.0":
       url: "/api/entity_store/status?include_components=true"
       spaceaware: true
-    ">= 9.0.0":
+      extra-headers:
+        elastic-api-version: "2023-10-31"
+    ">= 9.4.0":
       url: "/api/security/entity_store/status?include_components=true"
       spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_fleet_agents:
   versions:
@@ -152,8 +188,11 @@ kibana_fleet_packages:
     ">= 7.11.0 < 9.0.0":
       url: "/api/fleet/epm/packages?experimental=true"
       spaceaware: true
-    ">= 9.0.0":
-      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true"
+    ">= 9.0.0 < 9.1.0":
+      url: "/api/fleet/epm/packages?prerelease=true"
+      spaceaware: true
+    ">= 9.1.0":
+      url: "/api/fleet/epm/packages?prerelease=true&withPackagePoliciesCount=true"
       spaceaware: true
 
 kibana_fleet_agent_status:
@@ -167,9 +206,15 @@ kibana_fleet_agent_status:
 
 kibana_fleet_agents_current_upgrades:
   versions:
-    ">= 8.3.0":
-      url: "/api/fleet/agents/current_upgrades"
+    ">= 8.3.0 < 8.5.0": "/api/fleet/agents/current_upgrades"
+    ">= 8.5.0 < 8.11.0":
+      url: "/api/fleet/agents/action_status"
       spaceaware: true
+      paginate: perPage
+    ">= 8.11.0":
+      url: "/api/fleet/agents/action_status"
+      spaceaware: true
+      paginate: perPage
       extra-headers:
         elastic-api-version: "2023-10-31"
 
@@ -183,13 +228,14 @@ kibana_fleet_settings:
       url: "/api/fleet/settings"
       spaceaware: true
 
+# until 8.9.x this was /api/reporting/diagnose/browser and from 8.16.0 it migrated from POST to GET
 kibana_reporting_diagnose_browser:
   versions:
     ">= 8.16.0 < 9.0.0": "/internal/reporting/diagnose/browser"
     ">= 9.0.0":
       url: "/internal/reporting/diagnose/browser"
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_roles:
   versions:
@@ -198,28 +244,42 @@ kibana_roles:
 # These endpoints will return 404 if there are no exceptions
 kibana_security_endpoint_host_isolation:
   versions:
-    ">= 7.14.0":
+    ">= 7.16.0 < 8.11.0":
+      url: "/api/exception_lists/items/_find?list_id=endpoint_host_isolation_exceptions&namespace_type=agnostic"
+      paginate: per_page
+      spaceaware: true
+    ">= 8.11.0":
       url: "/api/exception_lists/items/_find?list_id=endpoint_host_isolation_exceptions&namespace_type=agnostic"
       paginate: per_page
       spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "2023-10-31"
 
 kibana_security_endpoint_event_filters:
   versions:
-    ">= 7.14.0":
+    ">= 7.14.0 < 8.11.0":
+      url: "/api/exception_lists/items/_find?list_id=endpoint_event_filters&namespace_type=agnostic"
+      paginate: per_page
+      spaceaware: true
+    ">= 8.11.0":
       url: "/api/exception_lists/items/_find?list_id=endpoint_event_filters&namespace_type=agnostic"
       paginate: per_page
       spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "2023-10-31"
 
 kibana_security_endpoint_exception_items:
   versions:
-    ">= 7.14.0":
+    ">= 7.14.0 < 8.11.0":
       url: "/api/exception_lists/items/_find?list_id=endpoint_list&namespace_type=agnostic"
       paginate: per_page
       spaceaware: true
+    ">= 8.11.0":
+      url: "/api/exception_lists/items/_find?list_id=endpoint_list&namespace_type=agnostic"
+      paginate: per_page
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_security_endpoint_metadata:
   versions:
@@ -231,25 +291,40 @@ kibana_security_endpoint_metadata:
 kibana_security_endpoint_trusted_apps:
   versions:
     ">= 7.10.0 < 7.14.0": "/api/endpoint/trusted_apps"
-    ">= 7.14.0":
+    ">= 7.14.0 < 8.11.0":
       url: "/api/exception_lists/items/_find?list_id=endpoint_trusted_apps&namespace_type=agnostic"
       paginate: per_page
       spaceaware: true
+    ">= 8.11.0":
+      url: "/api/exception_lists/items/_find?list_id=endpoint_trusted_apps&namespace_type=agnostic"
+      paginate: per_page
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_security_exception_list:
   versions:
-    ">= 7.10.0":
+    ">= 7.10.0 < 8.11.0":
       url: "/api/exception_lists/_find?namespace_type=agnostic"
       paginate: per_page
       spaceaware: true
+    ">= 8.11.0":
+      url: "/api/exception_lists/_find?namespace_type=agnostic"
+      paginate: per_page
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_security_packages:
   versions:
     ">= 7.10.0 < 9.0.0":
       url: "/api/fleet/epm/packages?experimental=true&category=security"
       spaceaware: true
-    ">= 9.0.0":
-      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true&category=security"
+    ">= 9.0.0 < 9.1.0":
+      url: "/api/fleet/epm/packages?prerelease=true&category=security"
+      spaceaware: true
+    ">= 9.1.0":
+      url: "/api/fleet/epm/packages?withPackagePoliciesCount=true&prerelease=true&category=security"
       spaceaware: true
 
 kibana_settings:
@@ -262,6 +337,8 @@ kibana_slos:
       url: "/api/observability/slos"
       spaceaware: true
       paginate: perPage
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_slos_definitions:
   versions:
@@ -270,7 +347,7 @@ kibana_slos_definitions:
       spaceaware: true
       paginate: perPage
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        elastic-api-version: "2023-10-31"
 
 kibana_spaces:
   versions:
@@ -278,11 +355,11 @@ kibana_spaces:
 
 kibana_stack_monitoring_health:
   versions:
-    ">= 8.3.1 < 9.0.0": "/api/monitoring/v1/_health"
+    ">= 8.3.0 < 9.0.0": "/api/monitoring/v1/_health"
     ">= 9.0.0":
       url: "/api/monitoring/v1/_health"
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_stats:
   versions:
@@ -303,19 +380,20 @@ kibana_streams:
 
 kibana_synthetics_monitor_filters:
   versions:
-    ">= 8.12.0":
+    ">= 8.9.0 < 9.0.0":
+      url: "/internal/synthetics/monitor/filters"
+      spaceaware: true
+    ">= 9.0.0":
       url: "/internal/synthetics/monitor/filters"
       spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_synthetics_monitors:
   versions:
     ">= 8.12.0 < 8.14.0":
       url: "/internal/synthetics/service/monitors"
       paginate: perPage
-      extra-headers:
-        x-elastic-internal-origin: "kibana"
     ">= 8.14.0":
       url: "/api/synthetics/monitors"
       paginate: perPage
@@ -337,42 +415,63 @@ kibana_upgrade_assistant:
 
 kibana_uptime_locations:
   versions:
-    ">= 8.12.0 < 9.0.0": "/internal/uptime/service/locations"
+    ">= 8.0.0 < 8.4.0": "/internal/uptime/service/locations"
+    ">= 8.4.0 < 9.0.0":
+      url: "/internal/uptime/service/locations"
+      spaceaware: true
     ">= 9.0.0":
       url: "/internal/uptime/service/locations"
+      spaceaware: true
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_uptime_settings:
   versions:
-    ">= 8.12.0":
+    ">= 8.12.0 < 8.15.0":
       url: "/api/uptime/settings"
       spaceaware: true
+    ">= 8.15.0":
+      url: "/api/synthetics/settings"
+      spaceaware: true
+      extra-headers:
+        x-elastic-internal-origin: "Kibana"
 
 kibana_user:
   versions:
-    ">= 5.0.0 < 7.6.0": "/api/security/v1/me"
+    ">= 5.3.0 < 7.6.0": "/api/security/v1/me"
     ">= 7.6.0 < 9.0.0": "/internal/security/me"
     ">= 9.0.0":
       url: "/internal/security/me"
       extra-headers:
-        x-elastic-internal-origin: "kibana"
+        x-elastic-internal-origin: "Kibana"
 
 kibana_workflows:
   versions:
-    ">= 9.5.0":
+    ">= 9.4.0":
       url: "/api/workflows"
       spaceaware: true
       paginate: size
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_workflows_connectors:
   versions:
-    ">= 9.5.0":
+    ">= 9.3.0 < 9.4.0":
       url: "/api/workflows/connectors"
       spaceaware: true
+    ">= 9.4.0":
+      url: "/api/workflows/connectors"
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"
 
 kibana_workflows_stats:
   versions:
-    ">= 9.5.0":
+    ">= 9.2.0 < 9.4.0":
       url: "/api/workflows/stats"
       spaceaware: true
+    ">= 9.4.0":
+      url: "/api/workflows/stats"
+      spaceaware: true
+      extra-headers:
+        elastic-api-version: "2023-10-31"

@@ -134,7 +134,7 @@ class RestEntryConfigTest {
 
         Map<String, RestEntry> v9 = new RestEntryConfig("9.3.0").buildEntryMap(raw);
         assertEquals(
-            Map.of("x-elastic-internal-origin", "kibana"),
+            Map.of("x-elastic-internal-origin", "Kibana", "elastic-api-version", "1"),
             v9.get("kibana_detection_engine_rules_prebuilt_status").getExtraHeaders()
         );
     }
