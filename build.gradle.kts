@@ -60,7 +60,7 @@ dependencies {
     implementation("com.github.mwiede:jsch:2.28.8")
 
     // Versioning
-    implementation("org.semver4j:semver4j:6.0.0")
+    implementation("org.semver4j:semver4j:6.2.0")
 
     // Text IO
     implementation("org.beryx:text-io:3.4.1") {
