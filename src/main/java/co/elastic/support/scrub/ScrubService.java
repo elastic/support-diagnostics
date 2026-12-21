@@ -127,8 +127,13 @@ public class ScrubService extends BaseService {
         try {
             ZipFile zf = new ZipFile.Builder().setFile(filename).get();
             Enumeration<ZipArchiveEntry> entries = zf.getEntries();
-            ZipArchiveEntry ent = entries.nextElement();
-            String archiveName = ent.getName();
+            if (!entries.hasMoreElements()) {
+                return archiveEntries;
+            }
+            // Archives built by this tool contain only file entries, so the first
+            // entry may be a file: derive the root prefix and keep that entry.
+            String archiveName = zipRootPrefix(entries.nextElement().getName());
+            entries = zf.getEntries();
             while (entries.hasMoreElements()) {
                 ZipArchiveEntry zae = entries.nextElement();
                 TaskEntry te = new ZipFileTaskEntry(zf, zae, archiveName);
@@ -146,12 +151,23 @@ public class ScrubService extends BaseService {
 
     }
 
+    private static String zipRootPrefix(String entryName) {
+        int slash = entryName.indexOf('/');
+        return slash >= 0 ? entryName.substring(0, slash + 1) : "";
+    }
+
     private String getNodeInfoFromZip(String zipFile) {
 
-        try {
-            ZipFile zf = new ZipFile.Builder().setFile(zipFile).get();
-            String rootPath = zf.getEntriesInPhysicalOrder().nextElement().getName();
+        try (ZipFile zf = new ZipFile.Builder().setFile(zipFile).get()) {
+            Enumeration<ZipArchiveEntry> entries = zf.getEntriesInPhysicalOrder();
+            if (!entries.hasMoreElements()) {
+                return "";
+            }
+            String rootPath = zipRootPrefix(entries.nextElement().getName());
             ZipArchiveEntry nodeEntry = zf.getEntry(rootPath + "nodes.json");
+            if (nodeEntry == null) {
+                return "";
+            }
             return IOUtils.toString(zf.getInputStream(nodeEntry), "UTF-8");
         } catch (IOException e) {
             logger.error(Constants.CONSOLE, "Couldn't retrieve node artifacts for default scrub", e);
