@@ -17,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -209,10 +210,10 @@ public class ScrubProcessor {
             while(matcher.find()){
                 tokenHits.add(matcher.group());
             }
-            for(String hit: tokenHits){
+            for(String hit: longestFirst(tokenHits)){
                 String replacement = tokenCache.computeIfAbsent(hit, k -> generateToken(k));
                 logger.debug("Entry: {} - Pattern:{}  Found:{}   Replacement: {}", entry, token.pattern.toString(), hit, replacement);
-                content = content.replaceAll(hit, replacement );
+                content = content.replace(hit, replacement );
             }
         }
         return content;
@@ -239,19 +240,27 @@ public class ScrubProcessor {
         while(matcher.find()){
             tokenHits.add(matcher.group());
         }
-        for(String token: tokenHits){
+        for(String token: longestFirst(tokenHits)){
             String replacement = cache.computeIfAbsent(token, k -> generator.generate(k));
-            content = content.replaceAll(token, replacement );
+            content = content.replace(token, replacement );
         }
 
         return content;
     }
 
 
+    // Longer values go first so that one which is a prefix of another (10.0.0.1 and
+    // 10.0.0.12) does not leave part of the longer one behind.
+    private List<String> longestFirst(Collection<String> values) {
+        return values.stream()
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .toList();
+    }
+
     private String processClusterArtifacts(String input) {
         String content = input;
-        for (Map.Entry<String, String> entry : clusterInfoCache.entrySet()) {
-            content = content.replaceAll(entry.getKey(), entry.getValue());
+        for (String key : longestFirst(clusterInfoCache.keySet())) {
+            content = content.replace(key, clusterInfoCache.get(key));
         }
 
         return content;
