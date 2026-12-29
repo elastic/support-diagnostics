@@ -43,3 +43,21 @@ steps:
       provider: "gcp"
       imagePrefix: "core-ubuntu-2204"
       machineType: "n2-standard-2"
+
+  # Temporary: manual check of the Maven Central secrets. Do not merge.
+  - block: ":lock: Check Maven Central secrets and publish a SNAPSHOT?"
+    key: "maven-central-check-approval"
+    prompt: "Read the Maven Central secrets from Vault, test them, and publish a signed SNAPSHOT to the Central snapshots repository? No release is published."
+    allowed_teams: ["opex"]
+    depends_on: ~
+    blocked_state: running
+
+  - label: ":vault: Check Maven Central secrets and SNAPSHOT publish"
+    key: "maven-central-check"
+    depends_on: "maven-central-check-approval"
+    command: ".buildkite/scripts/check-maven-central.sh"
+    timeout_in_minutes: 30
+    agents:
+      provider: "gcp"
+      imagePrefix: "core-ubuntu-2204"
+      machineType: "n2-standard-2"

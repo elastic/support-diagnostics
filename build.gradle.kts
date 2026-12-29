@@ -273,7 +273,7 @@ publishing {
     repositories {
         maven {
             name = "ossrhSnapshots"
-            url = uri("https://oss.sonatype.org/content/repositories/snapshots")
+            url = uri("https://central.sonatype.com/repository/maven-snapshots/")
             credentials {
                 username = findProperty("ossrhUsername") as String?
                     ?: System.getenv("OSSRH_USERNAME")
