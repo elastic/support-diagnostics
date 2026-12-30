@@ -79,3 +79,41 @@ steps:
       provider: "gcp"
       imagePrefix: "core-ubuntu-2204"
       machineType: "n2-standard-2"
+
+  # Temporary: test of the Maven Central step above with a SNAPSHOT version. Do not merge.
+  - block: ":maven: Publish a test SNAPSHOT to Maven Central?"
+    key: "maven-snapshot-check-approval"
+    prompt: "Publish 9.5.2-ci-check-SNAPSHOT to the Central Portal snapshot repository, with the same Vault secrets and image as the release step? No release is published."
+    allowed_teams: ["opex"]
+    depends_on: ~
+    blocked_state: running
+
+  - label: ":maven: Publish a test SNAPSHOT to Maven Central"
+    key: "maven-snapshot-check"
+    depends_on: "maven-snapshot-check-approval"
+    timeout_in_minutes: 30
+    plugins:
+      - elastic/vault-secrets#v0.1.1:
+          path: 'kv/ci-shared/release-eng/team-release-secrets/support/maven_central'
+          field: "username"
+          env_var: "ORG_GRADLE_PROJECT_mavenCentralUsername"
+      - elastic/vault-secrets#v0.1.1:
+          path: 'kv/ci-shared/release-eng/team-release-secrets/support/maven_central'
+          field: "password"
+          env_var: "ORG_GRADLE_PROJECT_mavenCentralPassword"
+      - elastic/vault-secrets#v0.1.1:
+          path: 'kv/ci-shared/release-eng/team-release-secrets/support/gpg'
+          field: "private_key"
+          env_var: "ORG_GRADLE_PROJECT_signingInMemoryKey"
+      - elastic/vault-secrets#v0.1.1:
+          path: 'kv/ci-shared/release-eng/team-release-secrets/support/gpg'
+          field: "passphase" # sic: this is the field's name in Vault
+          env_var: "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword"
+    commands:
+      - docker build -f Dockerfile.test -t support-diagnostics-publish .
+      - docker run --rm -e ORG_GRADLE_PROJECT_mavenCentralUsername -e ORG_GRADLE_PROJECT_mavenCentralPassword -e ORG_GRADLE_PROJECT_signingInMemoryKey -e ORG_GRADLE_PROJECT_signingInMemoryKeyPassword support-diagnostics-publish ./gradlew publishToMavenCentral -Pversion=9.5.2-ci-check-SNAPSHOT --no-daemon --console=plain
+      - .buildkite/scripts/verify-snapshot.sh 9.5.2-ci-check-SNAPSHOT
+    agents:
+      provider: "gcp"
+      imagePrefix: "core-ubuntu-2204"
+      machineType: "n2-standard-2"
