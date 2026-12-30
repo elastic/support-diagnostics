@@ -44,40 +44,41 @@ Fork PRs naturally must be checked before running builds.
 
 ### Releasing
 
-Publishing a GitHub Release runs
-[`.github/workflows/publish-release.yml`](.github/workflows/publish-release.yml),
-which builds the project, attaches `diagnostics-<version>-dist.zip` and its
-`.sha256` checksum to the release, and publishes `co.elastic.support:diagnostics`
-to Maven Central through the [Central Portal](https://central.sonatype.com).
+A release has two parts:
+
+- Publishing a GitHub Release runs
+  [`.github/workflows/publish-release.yml`](.github/workflows/publish-release.yml),
+  which builds the project and attaches `diagnostics-<version>-dist.zip` and its
+  `.sha256` checksum to the release.
+- A manually approved step in the Buildkite pipeline
+  ([`.buildkite/default-pipeline.yml`](.buildkite/default-pipeline.yml))
+  publishes `co.elastic.support:diagnostics` to Maven Central through the
+  [Central Portal](https://central.sonatype.com).
 
 1. Set `version` in `gradle.properties` to the release version (for example
    `9.6.0`) and merge it to `main`.
-2. Create and publish a GitHub Release whose tag is `v` followed by that version
-   (for example `v9.6.0`). Saving it as a draft first is fine; the workflow runs
-   when the release is published. It fails if the tag and `gradle.properties`
-   disagree.
-3. Check that the workflow succeeded. Maven Central usually shows the new version
+2. Create and publish a GitHub Release from that commit, whose tag is `v`
+   followed by that version (for example `v9.6.0`). Saving it as a draft first is
+   fine; the workflow runs when the release is published. It fails if the tag and
+   `gradle.properties` disagree. To re-run it for an existing tag, run the
+   workflow manually from the Actions tab and enter the tag.
+3. In the Buildkite build of that same commit on `main`, unblock
+   **Publish to Maven Central?**. A version published to Maven Central cannot be
+   changed or removed.
+4. Check that the step succeeded. Maven Central usually shows the new version
    10 to 30 minutes after the deployment is published.
 
-To re-run publishing for an existing tag, run the workflow manually from the
-Actions tab and enter the tag. Only tags that contain this Central Portal
-configuration can be published this way.
-
-#### Required secrets
-
-The workflow expects these repository (or organization) secrets:
-
-| Secret | Value |
-|--------|-------|
-| `MAVEN_CENTRAL_USERNAME` | Username of a [Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/) for an account allowed to publish to the `co.elastic` namespace |
-| `MAVEN_CENTRAL_PASSWORD` | Password of that user token |
-| `MAVEN_CENTRAL_SIGNING_KEY` | ASCII-armored private GPG key used to sign artifacts (`gpg --export-secret-keys --armor <key id>`); its public key must be published to a key server |
-| `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD` | Passphrase of that key, if it has one |
+The Buildkite step reads its credentials from Vault, under
+`kv/ci-shared/release-eng/team-release-secrets/support`: the Central Portal user
+token from `maven_central`, and the GPG signing key from `gpg`.
 
 #### Publishing manually
 
-The same release can be published from a workstation. Provide the credentials as
-Gradle properties, for example in `~/.gradle/gradle.properties`:
+The same release can be published from a workstation, with a
+[Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/)
+for an account allowed to publish to the `co.elastic` namespace and a GPG key
+whose public key is on a key server. Provide the credentials as Gradle
+properties, for example in `~/.gradle/gradle.properties`:
 
 ```properties
 mavenCentralUsername=<token username>

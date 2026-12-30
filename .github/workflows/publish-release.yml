@@ -1,4 +1,6 @@
-name: Gradle Publish
+# Attaches the dist zip to the GitHub release. Maven Central publishing runs in
+# Buildkite: see .buildkite/default-pipeline.yml and CONTRIBUTING.md.
+name: Attach release artifacts
 
 on:
   release:
@@ -6,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish, for example v9.6.0'
+        description: 'Release tag to build and attach artifacts to, for example v9.6.0'
         required: true
 
 concurrency:
@@ -56,17 +58,3 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
-
-    - name: Publish to Maven Central
-      shell: bash
-      run: |
-        if [ -z "${ORG_GRADLE_PROJECT_mavenCentralUsername}" ] || [ -z "${ORG_GRADLE_PROJECT_mavenCentralPassword}" ] || [ -z "${ORG_GRADLE_PROJECT_signingInMemoryKey}" ]; then
-          echo "::error::MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD and MAVEN_CENTRAL_SIGNING_KEY secrets are required; see CONTRIBUTING.md"
-          exit 1
-        fi
-        ./gradlew publishAndReleaseToMavenCentral
-      env:
-        ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-        ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-        ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
-        ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_PASSWORD }}
