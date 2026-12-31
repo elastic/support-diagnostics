@@ -57,14 +57,16 @@ A release has two parts:
 
 1. Set `version` in `gradle.properties` to the release version (for example
    `9.6.0`) and merge it to `main`.
-2. Create and publish a GitHub Release from that commit, whose tag is `v`
-   followed by that version (for example `v9.6.0`). Saving it as a draft first is
+2. Create and publish a GitHub Release from that commit (select the commit as
+   the target, not the branch), whose tag is `v` followed by that version (for
+   example `v9.6.0`). Saving it as a draft first is
    fine; the workflow runs when the release is published. It fails if the tag and
    `gradle.properties` disagree. To re-run it for an existing tag, run the
    workflow manually from the Actions tab and enter the tag.
 3. In the Buildkite build of that same commit on `main`, unblock
-   **Publish to Maven Central?**. A version published to Maven Central cannot be
-   changed or removed.
+   **Publish to Maven Central?**. Only the `opex` team can unblock it. The step
+   stops if the tag from step 2 does not point at the commit of that build. A
+   version published to Maven Central cannot be changed or removed.
 4. Check that the step succeeded. Maven Central usually shows the new version
    10 to 30 minutes after the deployment is published.
 

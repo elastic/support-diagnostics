@@ -46,10 +46,11 @@ steps:
 
   - block: ":maven: Publish to Maven Central?"
     key: "maven-central-approval"
-    prompt: "Publish co.elastic.support:diagnostics to Maven Central, using the version in gradle.properties? A published release cannot be changed or removed."
+    prompt: "Publish co.elastic.support:diagnostics to Maven Central, using the version in gradle.properties? Tag v<version> must point at this commit. A published release cannot be changed or removed."
     if: build.branch == "main"
     depends_on: "gradle-test"
     blocked_state: passed
+    allowed_teams: ["opex"]
 
   - label: ":maven: Publish to Maven Central"
     depends_on: "maven-central-approval"
@@ -72,6 +73,8 @@ steps:
           field: "passphase" # sic: this is the field's name in Vault
           env_var: "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword"
     commands:
+      # Publish only the commit of tag v<version>, so that Maven Central gets the same code as the GitHub release.
+      - .buildkite/scripts/check-release-tag.sh
       # Dockerfile.test provides the JDK. "-e NAME" passes the value without putting it on the command line.
       - docker build -f Dockerfile.test -t support-diagnostics-publish .
       - docker run --rm -e ORG_GRADLE_PROJECT_mavenCentralUsername -e ORG_GRADLE_PROJECT_mavenCentralPassword -e ORG_GRADLE_PROJECT_signingInMemoryKey -e ORG_GRADLE_PROJECT_signingInMemoryKeyPassword support-diagnostics-publish ./gradlew publishAndReleaseToMavenCentral --no-daemon --console=plain
